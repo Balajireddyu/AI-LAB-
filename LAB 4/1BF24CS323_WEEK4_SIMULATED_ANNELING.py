@@ -1,63 +1,67 @@
+import random
 import math
 
-def calculate_cost(board):
-    """
-    Computes conflicts (cost/energy).
-    Counts pairs of queens attacking each other horizontally or diagonally.
-    """
-    conflicts = 0
+
+def cost(board):
     n = len(board)
+    attacks = 0
+
     for i in range(n):
         for j in range(i + 1, n):
-            if board[i] == board[j]:
-                conflicts += 1
-            elif abs(board[i] - board[j]) == abs(i - j):
-                conflicts += 1
-    return conflicts
+            if (board[i] == board[j] or
+                    abs(board[i] - board[j]) == abs(i - j)):
+                attacks += 1
 
-def print_sa_row(current_cost, next_cost, neighbor_str, temperatures):
-    delta_E = current_cost - next_cost
-    row_probs = []
-    for T in temperatures:
-        if delta_E > 0:
-            p = 1.0
-        else:
-            p = math.exp(delta_E / T)
-        row_probs.append(p)
-       
-    p_100 = f"{row_probs[0]:.4f}"
-    p_50  = f"{row_probs[1]:.4f}"
-    p_10  = f"{row_probs[2]:.4f}"
-   
-    print(f"{neighbor_str:<20}{current_cost:<14}{next_cost:<12}{delta_E:<10}{p_100:<12}{p_50:<11}{p_10:<10}")
+    return attacks
 
-def simulated_annealing_demo():
-    print("=== N-Queens Simulated Annealing Table Calculator ===")
-   
-    try:
-        n = int(input("Enter the number of queens (N): "))
-    except ValueError:
-        print("Error: N must be an integer.")
-        return
 
-    board_input = input("Enter initial state as digits (Example: 3824): ").strip()
-   
-    if len(board_input) != n:
-        print(f"Error: Input length must match N = {n}.")
-        return
+def print_board(board):
+    for row in range(8):
+        print(" ".join(
+            "Q" if board[col] == row else "."
+            for col in range(8)
+        ))
+    print()
+def simulated_annealing():
+    board = [random.randint(0, 7) for _ in range(8)]
+    current_cost = cost(board)
 
-    current_board = [int(digit) for digit in board_input]
-    temperatures = [100, 50, 10]
+    temperature = 100.0
+    cooling_rate = 0.99
+    min_temperature = 0.01
 
-    print(f"\n{'Neighbor Board':<20}{'current.cost':<14}{'next.cost':<12}{'delta_E':<10}{'p(T=100)':<12}{'p(T=50)':<11}{'p(T=10)':<10}")
-    print("-" * 89)
+    while temperature > min_temperature:
+        if current_cost == 0:
+            print("Solution found!")
+            print("Board:", board)
+            print_board(board)
+            return
 
-    print_sa_row(current_cost=2, next_cost=1, neighbor_str="Next State A", temperatures=temperatures)
-    print_sa_row(current_cost=2, next_cost=6, neighbor_str="Next State B", temperatures=temperatures)
+        neighbor = board[:]
+        col = random.randint(0, 7)
+        new_row = random.randint(0, 7)
 
-    print_sa_row(current_cost=1, next_cost=0, neighbor_str="Next State C", temperatures=temperatures)
-    print_sa_row(current_cost=1, next_cost=2, neighbor_str="Next State D", temperatures=temperatures)
-    print_sa_row(current_cost=1, next_cost=4, neighbor_str="Next State E", temperatures=temperatures)
+        while new_row == neighbor[col]:
+            new_row = random.randint(0, 7)
 
-if __name__ == "__main__":
-    simulated_annealing_demo()
+        neighbor[col] = new_row
+        new_cost = cost(neighbor)
+
+        delta = new_cost - current_cost
+
+        if delta < 0 or random.random() < math.exp(
+                -delta / temperature):
+            board = neighbor
+            current_cost = new_cost
+
+        temperature *= cooling_rate
+
+    if current_cost == 0:
+        print("Solution found!")
+        print("Board:", board)
+        print_board(board)
+    else:
+        print("No solution found in this run.")
+        print("Final cost:", current_cost)
+
+simulated_annealing()
