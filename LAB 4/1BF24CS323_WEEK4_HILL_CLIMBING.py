@@ -1,54 +1,65 @@
-
 import random
 
-def calculate_cost(state):
-    cost = 0
-    n = len(state)
+N = 4
 
-    for i in range(n):
-        for j in range(i + 1, n):
-            # Queens attack diagonally if row difference
-            # equals column difference
-            if abs(state[i] - state[j]) == abs(i - j):
-                cost += 1
+def cost(board):
+    """
+    Cost function: counts number of attacking pairs of queens.
+    board[i] = row position of queen in column i.
+    """
+    conflicts = 0
+    for i in range(N):
+        for j in range(i+1, N):
+            # Same row or same diagonal
+            if board[i] == board[j] or abs(board[i]-board[j]) == abs(i-j):
+                conflicts += 1
+    return conflicts
 
-    return cost
-
-def get_neighbors(state):
-    neighbors = []
-    n = len(state)
-
-    for i in range(n):
-        for j in range(i + 1, n):
-            new_state = state.copy()
-            new_state[i], new_state[j] = (
-                new_state[j], new_state[i]
-            )
-            neighbors.append(new_state)
-
-    return neighbors
-
-def hill_climbing():
-    state = random.sample(range(4), 4)
+def print_board(board):
+    """Visualize the board with Q and ."""
+    for row in range(N):
+        line = ""
+        for col in range(N):
+            if board[col] == row:
+                line += "Q "
+            else:
+                line += ". "
+        print(line)
+    print()
+def hill_climb():
+    board = [random.randint(0, N-1) for _ in range(N)]
+    print("Initial board:")
+    print_board(board)
+    print("Initial cost:", cost(board))
 
     while True:
-        current_cost = calculate_cost(state)
-
-        print("State:", state, "Cost:", current_cost)
-
+        current_cost = cost(board)
         if current_cost == 0:
-            print("Solution found:", state)
-            return
+            print("Goal reached!")
+            return board
 
-        neighbors = get_neighbors(state)
+        # Generate neighbors
+        neighbors = []
+        for col in range(N):
+            for row in range(N):
+                if row != board[col]:
+                    new_board = board[:]
+                    new_board[col] = row
+                    neighbors.append((cost(new_board), new_board))
 
-        best_neighbor = min(neighbors, key=calculate_cost)
-        best_cost = calculate_cost(best_neighbor)
+        # Sort by cost
+        neighbors.sort(key=lambda x: x[0])
+        best_cost, best_board = neighbors[0]
+
+        print("Best neighbor cost:", best_cost)
+        print_board(best_board)
 
         if best_cost >= current_cost:
-            print("Local minimum reached. Restarting...")
-            state = random.sample(range(4), 4)
-        else:
-            state = best_neighbor
+            print("Stuck at local minimum with cost:", current_cost)
+            return board
 
-hill_climbing()
+        board = best_board
+
+solution = hill_climb()
+print("Final solution:", solution)
+print_board(solution)
