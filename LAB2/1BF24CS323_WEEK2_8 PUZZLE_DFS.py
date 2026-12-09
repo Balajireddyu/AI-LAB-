@@ -1,62 +1,59 @@
+from collections import deque
 
+goal_state = (1,2,3,4,5,6,7,8,0)
+moves = {
+    'U': -3,
+    'D': 3,
+    'L': -1,
+    'R': 1
+}
 
-start = [1, 2, 3,
-         4, 0, 6,
-         7, 5, 8]
+def is_valid_move(blank_index, move):
+    if move == 'L' and blank_index % 3 == 0:
+        return False
+    if move == 'R' and blank_index % 3 == 2:
+        return False
+    if move == 'U' and blank_index < 3:
+        return False
+    if move == 'D' and blank_index > 5:
+        return False
+    return True
 
-goal = [1, 2, 3,
-        4, 5, 6,
-        7, 8, 0]
+def apply_move(state, move):
+    blank_index = state.index(0)
+    new_blank = blank_index + moves[move]
+    new_state = list(state)
+    new_state[blank_index], new_state[new_blank] = new_state[new_blank], new_state[blank_index]
+    return tuple(new_state)
 
-limit = 10   # max depth allowed
+def dfs(start_state, max_depth=30):
+    stack = [(start_state, [start_state], 0)]
+    visited = set()
+     while stack:
+        state, path, depth = stack.pop()
 
-def show(state):
-    for i in range(0, 9, 3):
-        print(state[i], state[i+1], state[i+2])
-    print()
+        if state == goal_state:
+            return path
 
-def get_neighbors(state):
-    result = []
-    i = state.index(0)          # position of blank
-    row = i // 3
-    col = i % 3
-
-    if row > 0:                 # move blank up
-        new = state[:]
-        new[i], new[i-3] = new[i-3], new[i]
-        result.append(new)
-    if row < 2:                 # move blank down
-        new = state[:]
-        new[i], new[i+3] = new[i+3], new[i]
-        result.append(new)
-    if col > 0:                 # move blank left
-        new = state[:]
-        new[i], new[i-1] = new[i-1], new[i]
-        result.append(new)
-    if col < 2:                 # move blank right
-        new = state[:]
-        new[i], new[i+1] = new[i+1], new[i]
-        result.append(new)
-    return result
-
-def dfs(state, path, depth):
-    if state == goal:
-        return path
-    if depth == limit:
-        return None
-    for nxt in get_neighbors(state):
-        if nxt not in path:     # avoid going in circles
-            answer = dfs(nxt, path + [nxt], depth + 1)
-            if answer is not None:
-                return answer
+        if depth < max_depth:
+            blank_index = state.index(0)
+            for move in moves:
+                if is_valid_move(blank_index, move):
+                    new_state = apply_move(state, move)
+                    if new_state not in visited:
+                        visited.add(new_state)
+                        stack.append((new_state, path+[new_state], depth+1))
     return None
 
-solution = dfs(start, [start], 0)
+start_state = (1,2,3,
+               4,5,6,
+               0,7,8)
 
-if solution is None:
-    print("No solution found within depth limit", limit)
+solution = dfs(start_state, max_depth=30)
+
+if solution:
+    print("Solution found in", len(solution)-1, "moves!")
+    for step in solution:
+        print(step)
 else:
-    print("Solved in", len(solution) - 1, "moves\n")
-    for step, state in enumerate(solution):
-        print("Step", step)
-        show(state)
+    print("No solution within depth limit.")
