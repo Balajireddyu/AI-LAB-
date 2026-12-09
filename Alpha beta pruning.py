@@ -1,4 +1,4 @@
-mport math
+import math
 
 def alpha_beta(node, alpha, beta, maximizing):
     if isinstance(node, int):
