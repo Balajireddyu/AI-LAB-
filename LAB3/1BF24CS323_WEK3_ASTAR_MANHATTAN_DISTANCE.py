@@ -1,230 +1,86 @@
 import heapq
 
+goal_state = (1,2,3,8,0,4,7,6,5)
 
-def calculate_misplaced_tiles(state, goal_state):
-    count = 0
+moves = {
+    'U': -3,
+    'D': 3,
+    'L': -1,
+    'R': 1
+}
 
+def is_valid_move(blank_index, move):
+    if move == 'L' and blank_index % 3 == 0:
+        return False
+    if move == 'R' and blank_index % 3 == 2:
+        return False
+    if move == 'U' and blank_index < 3:
+        return False
+    if move == 'D' and blank_index > 5:
+        return False
+    return True
+
+def apply_move(state, move):
+    blank_index = state.index(0)
+    new_blank = blank_index + moves[move]
+    new_state = list(state)
+    new_state[blank_index], new_state[new_blank] = new_state[new_blank], new_state[blank_index]
+    return tuple(new_state)
+
+def misplaced_tiles(state):
+    return sum(1 for i in range(9) if state[i] != 0 and state[i] != goal_state[i])
+
+def manhattan_distance(state):
+    dist = 0
     for i in range(9):
-        if state[i] != 0 and state[i] != goal_state[i]:
-            count += 1
+        if state[i] != 0:
+            goal_pos = goal_state.index(state[i])
+            dist += abs(i//3 - goal_pos//3) + abs(i%3 - goal_pos%3)
+    return dist
+def a_star(start_state, heuristic):
+    frontier = []
+    heapq.heappush(frontier, (0, start_state, [start_state]))
+    explored = set()
 
-    return count
+    while frontier:
+        f, state, path = heapq.heappop(frontier)
 
-
-def get_neighbors(state):
-    neighbors = []
-
-    zero_idx = state.index(0)
-    r, c = divmod(zero_idx, 3)
-
-    # Up, Down, Left, Right
-    for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
-
-        nr = r + dr
-        nc = c + dc
-
-        if 0 <= nr < 3 and 0 <= nc < 3:
-
-            n_idx = nr * 3 + nc
-
-            new_state = list(state)
-
-            new_state[zero_idx], new_state[n_idx] = \
-                new_state[n_idx], new_state[zero_idx]
-
-            neighbors.append(tuple(new_state))
-
-    return neighbors
-
-
-def solve_8_puzzle_misplaced(start_state, goal_state):
-
-    open_list = []
-
-    h_init = calculate_misplaced_tiles(
-        start_state,
-        goal_state
-    )
-
-    heapq.heappush(
-        open_list,
-        (h_init, 0, start_state, [start_state])
-    )
-
-    g_scores = {start_state: 0}
-    closed_set = set()
-
-    print("\n--- Initial State Evaluation ---")
-    print("Initial State:", start_state)
-    print("Goal State   :", goal_state)
-    print("Initial Misplaced Tiles (h):", h_init)
-
-    while open_list:
-
-        f, g, current, path = heapq.heappop(open_list)
-
-        if current == goal_state:
+        if state == goal_state:
             return path
 
-        if current in closed_set:
+        if state in explored:
             continue
+        explored.add(state)
 
-        closed_set.add(current)
+        g = len(path) - 1
+        h = heuristic(state)
 
-        for neighbor in get_neighbors(current):
-
-            if neighbor in closed_set:
-                continue
-
-            tentative_g = g + 1
-
-            if tentative_g < g_scores.get(
-                    neighbor, float('inf')):
-
-                g_scores[neighbor] = tentative_g
-
-                h = calculate_misplaced_tiles(
-                    neighbor,
-                    goal_state
-                )
-
-                f_score = tentative_g + h
-
-                heapq.heappush(
-                    open_list,
-                    (
-                        f_score,
-                        tentative_g,
-                        neighbor,
-                        path + [neighbor]
-                    )
-                )
-
+        blank_index = state.index(0)
+        for move in moves:
+            if is_valid_move(blank_index, move):
+                new_state = apply_move(state, move)
+                if new_state not in explored:
+                    new_path = path + [new_state]
+                    new_g = g + 1
+                    new_h = heuristic(new_state)
+                    new_f = new_g + new_h
+                    heapq.heappush(frontier, (new_f, new_state, new_path))
     return None
 
-
-# ------------------------------------------------
-# INPUT FUNCTION
-# ------------------------------------------------
-
-def get_state(message):
-
-    while True:
-
-        user_input = input(message).strip()
-
-        # Case 1: User enters 283104765
-        if user_input.isdigit() and len(user_input) == 9:
-
-            state = tuple(
-                int(x) for x in user_input
-            )
-
-        # Case 2: User enters 2 8 3 1 0 4 7 6 5
-        else:
-
-            values = user_input.split()
-
-            if len(values) == 9:
-                try:
-                    state = tuple(
-                        map(int, values)
-                    )
-                except ValueError:
-                    state = ()
-            else:
-                state = ()
-
-        # Validate
-        if len(state) == 9 and set(state) == set(range(9)):
-            return state
-
-        print(
-            "Invalid input!"
-            "\nEnter exactly 9 digits containing "
-            "0 to 8 once each."
-        )
+start_state = (2,8,3,
+               1,6,4,
+               7,0,5)SSSSS
 
 
-# ------------------------------------------------
-# MAIN PROGRAM
-# ------------------------------------------------
-
-print("Enter Initial State")
-print("Example: 283104765")
-print("or     : 2 8 3 1 0 4 7 6 5")
-
-initial_board = get_state(
-    "Initial state: "
-)
-
-
-print("\nEnter Goal State")
-print("Example: 123804765")
-print("or     : 1 2 3 8 0 4 7 6 5")
-
-goal_board = get_state(
-    "Goal state: "
-)
-
-
-# ------------------------------------------------
-# SOLVE
-# ------------------------------------------------
-
-solution_path = solve_8_puzzle_misplaced(
-    initial_board,
-    goal_board
-)
-
-
-# ------------------------------------------------
-# OUTPUT
-# ------------------------------------------------
-
-print("\n--- Final Status ---")
-
-if solution_path:
-
-    print(
-        "Solved in",
-        len(solution_path) - 1,
-        "steps!"
-    )
-
-    print("\n--- Solution Path ---")
-
-    for step, state in enumerate(solution_path):
-
-        g = step
-
-        h = calculate_misplaced_tiles(
-            state,
-            goal_board
-        )
-
-        f = g + h
-
-        print("\nStep", step)
-
-        print(
-            state[0:3]
-        )
-
-        print(
-            state[3:6]
-        )
-
-        print(
-            state[6:9]
-        )
-
-        print(
-            "g =", g,
-            "h =", h,
-            "f =", f
-        )
-
-else:
-
-    print("No solution found.")
+print("Using Misplaced Tiles Heuristic:")
+solution1 = a_star(start_state, misplaced_tiles)
+if solution1:
+    print("Solution found in", len(solution1)-1, "moves!")
+    for step in solution1:
+        print(step)
+    print("\nUsing Manhattan Distance Heuristic:")
+solution2 = a_star(start_state, manhattan_distance)
+if solution2:
+    print("Solution found in", len(solution2)-1, "moves!")
+    for step in solution2:
+        print(step)
